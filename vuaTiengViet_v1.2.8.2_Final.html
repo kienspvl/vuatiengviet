@@ -1,0 +1,393 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vua Tiếng Việt Pro - Icarus Edition</title>
+    <style>
+        :root {
+            --primary: #4a90e2; --accent: #e67e22; --success: #27ae60;
+            --danger: #e74c3c; --bg: #fef3c7; --panel: rgba(255, 251, 235, 0.98);
+            --text: #92400e; --radius: 16px; --main-width: 1200px;
+            --font-size-main: 2.5rem;
+        }
+        [data-theme="light"] { --bg: #f0f2f5; --panel: rgba(255, 255, 255, 0.98); --text: #333; }
+        [data-theme="dark"] { --bg: #121212; --panel: rgba(35, 35, 35, 0.98); --text: #eee; --primary: #3498db; }
+        [data-theme="amber"] { --bg: #fef3c7; --panel: rgba(255, 251, 235, 0.98); --text: #92400e; }
+
+        body {
+            font-family: 'Segoe UI', sans-serif; margin: 0; height: 100vh;
+            display: flex; flex-direction: column; background-color: var(--bg); color: var(--text);
+            background-size: cover; background-position: center; overflow: hidden;
+        }
+
+        #bg-overlay { position: fixed; inset: 0; background: var(--bg); z-index: -1; opacity: 0.9; transition: 0.3s; pointer-events: none; }
+        .app-container { display: flex; flex: 1; height: calc(100vh - 40px); width: 100vw; overflow: hidden; position: relative; }
+
+        .sidebar-container { display: flex; height: 100%; align-items: center; z-index: 10; transition: 0.4s ease; }
+        #side-left-cont { position: absolute; left: 0; transform: translateX(0); }
+        #side-left-cont.hidden { transform: translateX(-280px); }
+        #side-right-cont { position: absolute; right: 0; transform: translateX(0); }
+        #side-right-cont.hidden { transform: translateX(280px); }
+
+        .sidebar-frame {
+            width: 280px; height: 90vh; background: var(--panel);
+            border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex; flex-direction: column; overflow: hidden; border: 1px solid rgba(0,0,0,0.1);
+            margin: 0 5px; box-sizing: border-box;
+        }
+
+        .arrow-btn { background: var(--primary); color: white; border: none; width: 20px; height: 60px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        #side-left-cont .arrow-btn { border-radius: 0 10px 10px 0; }
+        #side-right-cont .arrow-btn { border-radius: 10px 0 0 10px; }
+
+        .tab-header { display: flex; background: rgba(0,0,0,0.05); width: 100%; }
+        .tab-btn { flex: 1; padding: 12px; border: none; background: none; cursor: pointer; font-size: 0.75rem; font-weight: bold; color: var(--text); opacity: 0.5; }
+        .tab-btn.active { opacity: 1; border-bottom: 3px solid var(--primary); background: var(--panel); }
+        .content-scroll { padding: 15px; overflow-y: auto; overflow-x: hidden; flex: 1; box-sizing: border-box; }
+
+        .main-stage { 
+            flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            transition: 0.4s ease; width: 100%; box-sizing: border-box; padding: 0 40px;
+        }
+
+        #set-name-header {
+            font-size: 1.5rem; font-weight: 900; margin-bottom: 20px; text-transform: uppercase;
+            letter-spacing: 2px; color: var(--primary); background: var(--panel); padding: 10px 30px; border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .game-card {
+            background: var(--panel); padding: 20px; border-radius: var(--radius);
+            width: 100%; max-width: var(--main-width); text-align: center;
+            border: 4px solid var(--primary); box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            transition: all 0.3s ease; box-sizing: border-box;
+        }
+
+        .scrambled-box {
+            font-size: var(--font-size-main); font-weight: 800; letter-spacing: 4px;
+            margin: 10px 0; padding: 20px; border-radius: 12px;
+            background: rgba(0,0,0,0.05); word-break: break-word;
+        }
+
+        .hint-outer { min-height: 100px; margin-top: 15px; width: 100%; display: flex; justify-content: center; }
+        .hint-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 95%; }
+        .hint-tile {
+            width: 45px; height: 45px; background: rgba(0,0,0,0.1); border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; font-weight: bold; border: 1px solid rgba(0,0,0,0.1); font-size: 1.2rem;
+        }
+        .hint-tile.revealed { background: var(--success); color: white; border: none; }
+        .hint-tile.answer-mode { 
+            background: var(--accent); color: white; border: none; 
+            width: 55px; height: 55px; font-size: 1.8rem; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); transform: scale(1.1);
+        }
+        .hint-tile.space { background: transparent; width: 15px; border: none; }
+
+        .pagination-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 15px; width: 100%; }
+        .nav-btn-min { background: transparent; color: var(--text); border: none; font-size: 1.5rem; cursor: pointer; opacity: 0.6; padding: 0 10px; transition: 0.2s; }
+        .nav-btn-min:hover { opacity: 1; transform: scale(1.2); }
+        .pagination { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-height: 70px; overflow-y: auto; padding: 5px; flex: 1; }
+        .page-btn { padding: 5px 10px; border-radius: 5px; border: 1px solid var(--primary); background: transparent; cursor: pointer; color: var(--text); font-size: 0.8rem; }
+        .page-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .page-btn.answered { background: var(--accent); color: white; border-color: var(--accent); }
+
+        #input-container { margin: 10px 0 20px 0; }
+        #answer-input { 
+            font-size: 1.5rem; text-align: center; padding: 12px; 
+            width: 80%; border: 2px solid var(--primary); 
+            background: rgba(255,255,255,0.7); font-weight: bold;
+        }
+
+        input[type="text"], textarea, select { width: 100%; box-sizing: border-box; padding: 8px; font-family: inherit; border-radius: 8px; border: 1px solid #ddd; outline: none; background: white; color: #333; }
+        #word-list-input { resize: none; width: 100%; }
+        
+        .setting-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; width: 100%; gap: 10px; }
+        .setting-row span { font-size: 0.8rem; white-space: nowrap; font-weight: 500; }
+        .setting-row select, .setting-row input { width: 110px; font-size: 0.75rem; padding: 4px; }
+        .setting-row input[type="range"] { width: 110px; margin: 0; padding: 0; cursor: pointer; }
+        
+        .set-item { background: rgba(0,0,0,0.03); padding: 10px; border-radius: 8px; margin-bottom: 8px; cursor: move; font-size: 0.85rem; border: 1px solid rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; transition: 0.2s; }
+        .set-item.selected { border: 2px solid var(--primary); background: rgba(74, 144, 226, 0.1); }
+        .set-item.dragging { opacity: 0.4; }
+        .del-btn { color: var(--danger); font-weight: bold; padding: 0 5px; font-size: 1.1rem; cursor: pointer; }
+        .edit-btn { color: var(--primary); font-weight: bold; padding: 0 5px; font-size: 1rem; cursor: pointer; margin-right: 5px; }
+
+        .img-item { width: 100%; aspect-ratio: 16/9; border-radius: 8px; background-size: cover; background-position: center; border: 2px solid transparent; cursor: pointer; position: relative; overflow: hidden; }
+        .img-item:hover .img-del-btn { display: block; }
+        .img-item.selected { border-color: var(--primary); }
+        .img-del-btn { position:absolute; right:5px; top:5px; background:white; border-radius:50%; width:20px; height:20px; text-align:center; color:red; font-size:12px; font-weight:bold; display:none; border:none; line-height:20px; }
+
+        .switch { position: relative; width: 34px; height: 16px; flex-shrink: 0; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; inset: 0; background: #ccc; border-radius: 20px; cursor: pointer; transition: .4s; }
+        .slider:before { position: absolute; content: ""; height: 12px; width: 12px; left: 2px; bottom: 2px; background: white; border-radius: 50%; transition: .4s; }
+        input:checked + .slider { background: var(--success); }
+        input:checked + .slider:before { transform: translateX(18px); }
+
+        footer { height: 40px; background: var(--panel); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; border-top: 1px solid rgba(0,0,0,0.1); z-index: 20; }
+        button { padding: 8px 15px; border-radius: 8px; border: none; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn-p { background: var(--primary); color: white; }
+        .btn-s { background: var(--success); color: white; }
+
+        #guide-modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 100; display: none; align-items: center; justify-content: center; color: white; }
+        .modal-body { background: var(--panel); color: var(--text); padding: 30px; border-radius: 20px; width: 400px; position: relative; }
+    </style>
+</head>
+<body data-theme="amber">
+
+<div id="bg-overlay"></div>
+
+<div class="app-container">
+    <div class="sidebar-container" id="side-left-cont">
+        <div class="sidebar-frame">
+            <div class="tab-header">
+                <button class="tab-btn active" onclick="switchTab('sets')">CÂU HỎI</button>
+                <button class="tab-btn" onclick="switchTab('images')">HÌNH NỀN</button>
+            </div>
+            <div class="content-scroll" id="tab-sets" ondragover="allowDrop(event)">
+                <div id="set-history"></div>
+                <button class="btn-s" style="width:100%; background:var(--danger); margin-top:10px" onclick="clearAllData()">Clear All Data 🗑️</button>
+            </div>
+            <div class="content-scroll" id="tab-images" style="display:none">
+                <input type="text" id="bg-url-input" placeholder="Dán link ảnh...">
+                <button class="btn-p" style="width: 100%; margin-top:5px" onclick="addBgFromUrl()">Thêm ảnh</button>
+                <div id="img-history" style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 15px;"></div>
+            </div>
+        </div>
+        <button class="arrow-btn" onclick="uiSound('nav'); toggleSide('left')">◀</button>
+    </div>
+
+    <div class="main-stage">
+        <div id="set-name-header">MẶC ĐỊNH</div>
+        <div class="game-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <div style="display:flex; gap:15px">
+                    <b>Câu <span id="cur-index-display">1</span>/<span id="total-count-display">1</span></b>
+                    <span style="font-size:0.85rem; opacity:0.8;">| 🔀 Trộn: <b id="shuffle-count">0</b></span>
+                </div>
+                <div id="timer-box" style="font-weight:bold; cursor:pointer" onclick="uiSound('click'); togglePause()">
+                    <span id="pause-status">⏳</span> <span id="timer">60</span>s
+                </div>
+                <div><b>Điểm: <span id="score">0</span></b> <button onclick="uiSound('click'); toggleMute()" id="mute-btn" style="background:none; font-size:1.2rem">🔊</button></div>
+            </div>
+            
+            <div class="scrambled-box" id="scrambled-word">BẮT ĐẦU</div>
+
+            <div id="input-container" style="display:none">
+                <input type="text" id="answer-input" placeholder="Nhập đáp án..." autocomplete="off">
+            </div>
+            
+            <div style="display:flex; justify-content:center; gap:5px; flex-wrap:wrap">
+                <button class="btn-p" id="check-btn" style="display:none" onclick="checkAnswer()">Kiểm tra (Enter)</button>
+                <button style="background:var(--accent); color:white" onclick="toggleAnswerUI()">Đáp án (A)</button>
+                <button class="btn-s" onclick="uiSound('click'); reShuffle()">Trộn (S)</button>
+                <button style="background:var(--success); color:white" onclick="toggleHintUI()">Gợi ý (H)</button>
+            </div>
+
+            <div class="pagination-row">
+                <button class="nav-btn-min" onclick="uiSound('nav'); prevQuestion()">❮</button>
+                <div class="pagination" id="pagination-area"></div>
+                <button class="nav-btn-min" onclick="uiSound('nav'); nextQuestion()">❯</button>
+            </div>
+        </div>
+        <div class="hint-outer"><div class="hint-container" id="hint-area"></div></div>
+    </div>
+
+    <div class="sidebar-container" id="side-right-cont">
+        <button class="arrow-btn" onclick="uiSound('nav'); toggleSide('right')">▶</button>
+        <div class="sidebar-frame">
+            <div style="padding:15px; background:rgba(0,0,0,0.03); font-weight:bold; font-size:0.9rem; display:flex; justify-content:space-between">⚙️ CÀI ĐẶT <button onclick="toggleGuide()" style="padding:2px 8px; font-size:0.6rem; background:var(--primary); color:white">GUIDE (G)</button></div>
+            <div class="content-scroll">
+                <div class="setting-row"><span>Định dạng</span><select id="text-case" onchange="uiSound('click'); loadQuestion(currentIndex)"><option value="normal" selected>Giữ nguyên</option><option value="caps">VIẾT HOA</option></select></div>
+                <div class="setting-row"><span>Cỡ chữ</span><select id="font-size-sel" onchange="uiSound('click'); changeFontSize(this.value)"><option value="1.8rem">Nhỏ</option><option value="2.5rem" selected>Vừa</option><option value="3.5rem">To</option></select></div>
+                <div class="setting-row"><span>Độ rộng</span><select id="width-select" onchange="uiSound('click'); changeMainWidth(this.value)"><option value="1200px" selected>Siêu rộng</option><option value="900px">Rộng</option><option value="600px">Vừa</option></select></div>
+                <div class="setting-row"><span>Giao diện</span><select id="theme-select" onchange="uiSound('click'); changeTheme(this.value)"><option value="amber">Hổ phách</option><option value="light">Sáng</option><option value="dark">Tối</option></select></div>
+                <div class="setting-row"><span>Độ mờ nền</span><input type="range" id="opacity-range" min="0" max="1" step="0.01" value="0.9" oninput="changeOpacity(this.value)"></div>
+                <div class="setting-row"><span>Thời gian</span><input type="number" id="timer-input" value="60"></div>
+                <div class="setting-row"><span>Hiện ô nhập</span><label class="switch"><input type="checkbox" id="show-input-toggle" onchange="uiSound('click'); toggleInputView()"><span class="slider"></span></label></div>
+                <hr style="opacity:0.1">
+                <input type="text" id="set-name-input" placeholder="Tên bộ câu hỏi..." style="margin-bottom:5px">
+                <textarea id="word-list-input" rows="3" placeholder="Từ khóa (Dòng, Tab, Phẩy)..."></textarea>
+                <button class="btn-p" style="width:100%; margin-top:8px" id="save-set-btn" onclick="uiSound('click'); saveToLibrary()">Tạo Bộ câu hỏi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="guide-modal" onclick="toggleGuide()">
+    <div class="modal-body" onclick="event.stopPropagation()">
+        <h3>📖 HƯỚNG DẪN</h3>
+        <ul style="line-height:1.8;">
+            <li><b>F:</b> Sidebar | <b>G:</b> Guide</li>
+            <li><b>A/H:</b> Đáp án / Gợi ý (Toggle)</li>
+            <li><b>M:</b> Giao diện | <b>+ / -:</b> Cỡ chữ</li>
+            <li><b>. / , :</b> Tăng / Giảm độ rộng</li>
+            <li><b>Space:</b> Pause</li>
+            <li><b>Kéo thả:</b> Sắp xếp danh sách bộ</li>
+        </ul>
+        <button class="btn-p" style="width:100%" onclick="toggleGuide()">ĐÃ HIỂU</button>
+    </div>
+</div>
+
+<footer>Author: Icarus - kienspvl@gmail.com - 097.463.87.94</footer>
+
+<script>
+    const EMBEDDED_DATA = { words: null, library: null, imgHistory: null };
+    let library = EMBEDDED_DATA.library || JSON.parse(localStorage.getItem('vtv_lib') || '[]');
+    let imgHistory = EMBEDDED_DATA.imgHistory || JSON.parse(localStorage.getItem('vtv_imgs') || '[]');
+    let words = EMBEDDED_DATA.words || ["vua tiếng việt", "icarus"];
+    let answeredQuestions = new Set(), editingId = null, draggedItem = null;
+    let currentIndex = 0, score = 0, timeLeft = 60, timerInterval, shuffleCount = 0, isMuted = false, selectedSetId = null, isPaused = false;
+
+    function toggleHintUI() { const area = document.getElementById('hint-area'); if (area.innerHTML === "") { uiSound('click'); showHintTiles(); } else { area.innerHTML = ""; uiSound('nav'); } }
+    function toggleAnswerUI() { const area = document.getElementById('hint-area'); if (!area.querySelector('.answer-mode')) { uiSound('reveal'); showFullAnswer(); } else { area.innerHTML = ""; uiSound('nav'); } }
+    function toggleGuide() { const g = document.getElementById('guide-modal'); g.style.display = g.style.display === 'flex' ? 'none' : 'flex'; uiSound('click'); }
+
+    function changeFontSize(v) { document.documentElement.style.setProperty('--font-size-main', v); document.getElementById('font-size-sel').value = v; }
+    function stepFontSize(dir) { const sel = document.getElementById('font-size-sel'); let idx = sel.selectedIndex + dir; if (idx >= 0 && idx < sel.options.length) { sel.selectedIndex = idx; changeFontSize(sel.value); } }
+    function changeMainWidth(v) { document.documentElement.style.setProperty('--main-width', v); document.getElementById('width-select').value = v; }
+    function stepWidth(dir) { const sel = document.getElementById('width-select'); let idx = sel.selectedIndex + dir; if (idx >= 0 && idx < sel.options.length) { sel.selectedIndex = idx; changeMainWidth(sel.value); } }
+    function changeOpacity(v) { document.getElementById('bg-overlay').style.opacity = v; }
+    function changeTheme(t) { document.body.setAttribute('data-theme', t); document.getElementById('theme-select').value = t; const c = {light:'#f0f2f5', dark:'#121212', amber:'#fef3c7'}; document.getElementById('bg-overlay').style.backgroundColor = c[t]; }
+    function toggleSide(side) { document.getElementById(side === 'left' ? 'side-left-cont' : 'side-right-cont').classList.toggle('hidden'); }
+    function toggleAllSide() { const h = !document.getElementById('side-left-cont').classList.contains('hidden'); document.getElementById('side-left-cont').classList.toggle('hidden', h); document.getElementById('side-right-cont').classList.toggle('hidden', h); }
+    function toggleInputView() { const checked = document.getElementById('show-input-toggle').checked; document.getElementById('input-container').style.display = checked ? 'block' : 'none'; document.getElementById('check-btn').style.display = checked ? 'inline-block' : 'none'; }
+
+    function renderLibrary() {
+        const container = document.getElementById('set-history');
+        container.innerHTML = library.map((s, idx) => `
+            <div class="set-item ${selectedSetId === s.id ? 'selected' : ''}" 
+                 draggable="true" ondragstart="handleDragStart(event, ${idx})" ondragover="handleDragOver(event)" ondrop="handleDrop(event, ${idx})" onclick="selectSet(${s.id})">
+                <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap">${s.name}</span>
+                <div style="display:flex; align-items:center">
+                    <span class="edit-btn" onclick="event.stopPropagation(); editSet(${s.id})">✎</span>
+                    <span class="del-btn" onclick="event.stopPropagation(); deleteSet(${s.id})">×</span>
+                </div>
+            </div>`).join('');
+    }
+    function handleDragStart(e, index) { draggedItem = index; e.target.classList.add('dragging'); }
+    function handleDragOver(e) { e.preventDefault(); }
+    function handleDrop(e, index) { e.preventDefault(); const item = library.splice(draggedItem, 1)[0]; library.splice(index, 0, item); localStorage.setItem('vtv_lib', JSON.stringify(library)); renderLibrary(); }
+
+    function saveToLibrary() {
+        const name = document.getElementById('set-name-input').value || `Bộ ${library.length + 1}`;
+        const val = document.getElementById('word-list-input').value; if (!val) return;
+        const d = val.split(/[\n\t,]+/).map(s => s.trim()).filter(s => s !== "");
+        if (editingId) { const idx = library.findIndex(s => s.id === editingId); library[idx] = { ...library[idx], name, data: d }; editingId = null; document.getElementById('save-set-btn').innerText = "Tạo Bộ câu hỏi"; } 
+        else { library.push({ id: Date.now(), name, data: d }); }
+        localStorage.setItem('vtv_lib', JSON.stringify(library));
+        document.getElementById('set-name-input').value = ""; document.getElementById('word-list-input').value = "";
+        renderLibrary();
+    }
+    function editSet(id) { const s = library.find(x => x.id === id); document.getElementById('set-name-input').value = s.name; document.getElementById('word-list-input').value = s.data.join('\n'); editingId = id; document.getElementById('save-set-btn').innerText = "Cập nhật Bộ"; uiSound('click'); }
+    function selectSet(id) { selectedSetId = id; const s = library.find(x => x.id === id); words = s.data; document.getElementById('set-name-header').innerText = s.name; answeredQuestions.clear(); renderLibrary(); loadQuestion(0); }
+    function deleteSet(id) { if(confirm("Xóa bộ này?")) { library = library.filter(s => s.id !== id); localStorage.setItem('vtv_lib', JSON.stringify(library)); renderLibrary(); } }
+
+    function addBgFromUrl() { const url = document.getElementById('bg-url-input').value.trim(); if(!url) return; if(!imgHistory.includes(url)) { imgHistory.unshift(url); if(imgHistory.length > 8) imgHistory.pop(); localStorage.setItem('vtv_imgs', JSON.stringify(imgHistory)); } setBg(url); document.getElementById('bg-url-input').value = ""; }
+    function setBg(url) { document.body.style.backgroundImage = `url('${url}')`; localStorage.setItem('vtv_current_bg', url); renderImages(); }
+    function renderImages() { const current = localStorage.getItem('vtv_current_bg'); document.getElementById('img-history').innerHTML = imgHistory.map(url => `<div class="img-item ${url === current ? 'selected' : ''}" style="background-image:url('${url}')" onclick="setBg('${url}')"><button class="img-del-btn" onclick="event.stopPropagation(); deleteImg('${url}')">×</button></div>`).join(''); }
+    function deleteImg(url) { imgHistory = imgHistory.filter(i => i !== url); localStorage.setItem('vtv_imgs', JSON.stringify(imgHistory)); renderImages(); }
+
+    function scramble(w) { let t = document.getElementById('text-case').value === 'caps' ? w.toUpperCase() : w; let c = t.replace(/\s/g, '').split(''); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c.join(' / '); }
+    function loadQuestion(index) { if(!words.length) return; currentIndex = (index + words.length) % words.length; document.getElementById('scrambled-word').innerText = scramble(words[currentIndex]); document.getElementById('cur-index-display').innerText = currentIndex + 1; document.getElementById('total-count-display').innerText = words.length; shuffleCount = 0; document.getElementById('shuffle-count').innerText = "0"; document.getElementById('answer-input').value = ""; document.getElementById('hint-area').innerHTML = ""; renderPagination(); resetTimer(); }
+    function resetTimer() { clearInterval(timerInterval); timeLeft = parseInt(document.getElementById('timer-input').value) || 60; document.getElementById('timer').innerText = timeLeft; timerInterval = setInterval(() => { if (!isPaused) { timeLeft--; document.getElementById('timer').innerText = timeLeft; if (timeLeft <= 5 && timeLeft > 0) uiSound('tick'); if (timeLeft <= 0) { clearInterval(timerInterval); uiSound('timeup'); isPaused = true; } } }, 1000); }
+    function renderPagination() { document.getElementById('pagination-area').innerHTML = words.map((_, i) => `<button class="page-btn ${i === currentIndex ? 'active' : ''} ${answeredQuestions.has(i) ? 'answered' : ''}" onclick="loadQuestion(${i})">${i + 1}</button>`).join(''); }
+    function showHintTiles() { const area = document.getElementById('hint-area'); area.innerHTML = ""; let t = document.getElementById('text-case').value === 'caps' ? words[currentIndex].toUpperCase() : words[currentIndex]; [...t].forEach(char => { const tile = document.createElement('div'); if(char === " ") tile.className = "hint-tile space"; else { tile.className = "hint-tile"; tile.onclick = () => { tile.innerText = char; tile.classList.add('revealed'); uiSound('click'); }; } area.appendChild(tile); }); }
+    function showFullAnswer() { answeredQuestions.add(currentIndex); renderPagination(); const area = document.getElementById('hint-area'); area.innerHTML = ""; let t = document.getElementById('text-case').value === 'caps' ? words[currentIndex].toUpperCase() : words[currentIndex]; [...t].forEach(char => { const tile = document.createElement('div'); tile.className = char === " " ? "hint-tile space" : "hint-tile answer-mode"; tile.innerText = char; area.appendChild(tile); }); }
+    
+    function checkAnswer() { 
+        const userVal = document.getElementById('answer-input').value.trim().toLowerCase();
+        const correctVal = words[currentIndex].toLowerCase();
+        if (userVal === correctVal) { 
+            score += 10; uiSound('success'); 
+            document.getElementById('score').innerText = score; 
+            showFullAnswer(); 
+        } else {
+            uiSound('fail');
+        }
+    }
+
+    function reShuffle() { shuffleCount++; document.getElementById('shuffle-count').innerText = shuffleCount; document.getElementById('scrambled-word').innerText = scramble(words[currentIndex]); }
+    function togglePause() { isPaused = !isPaused; document.getElementById('pause-status').innerText = isPaused ? "⏸" : "⏳"; }
+    function toggleMute() { isMuted = !isMuted; document.getElementById('mute-btn').innerText = isMuted ? "🔇" : "🔊"; }
+    function switchTab(t) { document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); event.target.classList.add('active'); document.getElementById('tab-sets').style.display = t === 'sets' ? 'block' : 'none'; document.getElementById('tab-images').style.display = t === 'images' ? 'block' : 'none'; if(t === 'images') renderImages(); }
+    function clearAllData() { if(confirm("Xóa sạch dữ liệu?")) { localStorage.clear(); location.reload(); } }
+
+    function uiSound(type) { 
+        if(isMuted) return; 
+        const ctx = new (window.AudioContext || window.webkitAudioContext)(); 
+        
+        if(type==='click'||type==='nav'){ 
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.frequency.value=600; g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime+0.1); 
+            o.start(); o.stop(ctx.currentTime+0.1); 
+        } else if(type==='reveal'){
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.type = 'sine'; o.frequency.setValueAtTime(1200, ctx.currentTime);
+            g.gain.setValueAtTime(0, ctx.currentTime);
+            g.gain.linearRampToValueAtTime(0.4, ctx.currentTime + 0.05);
+            g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+            o.start(); o.stop(ctx.currentTime + 0.4);
+        } else if(type==='success'){ 
+            [523.25, 659.25, 783.99, 1046.50].forEach((f,i)=>{ 
+                const osc=ctx.createOscillator(); const gn=ctx.createGain(); 
+                osc.connect(gn); gn.connect(ctx.destination); 
+                osc.type = 'square'; osc.frequency.value=f; 
+                gn.gain.setValueAtTime(0, ctx.currentTime + i*0.07);
+                gn.gain.linearRampToValueAtTime(0.2, ctx.currentTime + i*0.07 + 0.03);
+                gn.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i*0.07 + 0.3);
+                osc.start(ctx.currentTime+i*0.07); osc.stop(ctx.currentTime+i*0.07+0.4); 
+            }); 
+        } else if(type==='fail'||type==='timeup'){ 
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(140, ctx.currentTime);
+            o.frequency.linearRampToValueAtTime(70, ctx.currentTime + 0.2);
+            g.gain.setValueAtTime(0.4, ctx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+            o.start(); o.stop(ctx.currentTime + 0.3);
+            
+            const o2 = ctx.createOscillator(); const g2 = ctx.createGain();
+            o2.connect(g2); g2.connect(ctx.destination);
+            o2.type = 'sawtooth'; o2.frequency.setValueAtTime(130, ctx.currentTime + 0.05);
+            g2.gain.setValueAtTime(0.4, ctx.currentTime + 0.05);
+            g2.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
+            o2.start(ctx.currentTime + 0.05); o2.stop(ctx.currentTime + 0.35);
+        } else if(type==='tick'){
+            const o = ctx.createOscillator(); const g = ctx.createGain();
+            o.connect(g); g.connect(ctx.destination);
+            o.frequency.value=1000; g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime+0.05);
+            o.start(); o.stop(ctx.currentTime+0.05);
+        }
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); checkAnswer(); return; }
+        if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+        const k = e.key.toLowerCase();
+        if (e.code === 'Space') { e.preventDefault(); togglePause(); uiSound('click'); }
+        if (e.key === 'ArrowRight') { uiSound('nav'); loadQuestion(currentIndex + 1); }
+        if (e.key === 'ArrowLeft') { uiSound('nav'); loadQuestion(currentIndex - 1); }
+        if (k === 'a') toggleAnswerUI();
+        if (k === 'h') toggleHintUI();
+        if (k === 'g') toggleGuide();
+        if (k === 's') { uiSound('click'); reShuffle(); }
+        if (k === 'f') { uiSound('nav'); toggleAllSide(); }
+        if (k === 'm') { const ts=['amber','light','dark']; changeTheme(ts[(ts.indexOf(document.body.getAttribute('data-theme'))+1)%3]); uiSound('click'); }
+        if (e.key === '=' || e.key === '+') stepFontSize(1);
+        if (e.key === '-' || e.key === '_') stepFontSize(-1);
+        if (e.key === '.') stepWidth(1);
+        if (e.key === ',') stepWidth(-1);
+    });
+
+    function nextQuestion() { loadQuestion(currentIndex + 1); }
+    function prevQuestion() { loadQuestion(currentIndex - 1); }
+
+    window.onload = () => { renderLibrary(); renderImages(); const cb = localStorage.getItem('vtv_current_bg'); if(cb) document.body.style.backgroundImage = `url('${cb}')`; changeTheme('amber'); loadQuestion(0); };
+</script>
+</body>
+</html>
